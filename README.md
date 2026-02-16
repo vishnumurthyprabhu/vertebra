@@ -83,7 +83,8 @@ Vertebra solves this with an embeddable SDK that provides:
 | `packages/python` | Python SDK (async, aiohttp) |
 | `packages/rust` | Rust SDK (async, reqwest/tokio) |
 | `packages/java` | Java SDK (HttpClient, Spring Boot auto-configuration) |
-| `samples/` | Tutorial apps: Express server + Python, Rust, Java clients |
+| `packages/go` | Go SDK (net/http, zero dependencies) |
+| `samples/` | Tutorial apps: Express server + Python, Rust, Java, Go clients |
 
 ## Setup
 
@@ -282,6 +283,49 @@ use vertebra_rs::{define_api, define_trigger};
 
 define_api!("sendEmail", "Send an email", "low");
 define_trigger!("user.signup", "New user registration");
+```
+
+### Go
+
+```bash
+go get github.com/vertebra-dev/vertebra-go
+```
+
+```go
+package main
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+
+	vertebra "github.com/vertebra-dev/vertebra-go"
+)
+
+func main() {
+	client := vertebra.NewClient("http://localhost:3000/api", "vbr_my_api_key")
+
+	// Health check
+	health, _ := client.HealthCheck()
+	fmt.Println(health.Status)
+
+	// Create and execute a workflow
+	wf, _ := client.CreateWorkflow(&vertebra.CreateWorkflowRequest{
+		Name:       "My Workflow",
+		Definition: json.RawMessage(`{"version":"1","id":"my-wf","name":"My Workflow","trigger":{"type":"manual"},"steps":[]}`),
+		UserID:     "user-1",
+	})
+
+	exec, _ := client.ExecuteWorkflow(wf.ID, &vertebra.ExecuteWorkflowRequest{})
+	fmt.Println(exec.Status)
+
+	// Error handling
+	_, err := client.GetWorkflow("nonexistent")
+	var apiErr *vertebra.APIError
+	if errors.As(err, &apiErr) {
+		fmt.Printf("[%d] %s: %s\n", apiErr.StatusCode, apiErr.Code, apiErr.Message)
+	}
+}
 ```
 
 ### Java
@@ -700,7 +744,7 @@ Implement the `SDKAdapter` interface for your language, then run the suite. Test
 
 ## Sample Apps
 
-Four tutorial samples demonstrating Vertebra integration across languages. The JavaScript Express server is a prerequisite for all client samples.
+Five tutorial samples demonstrating Vertebra integration across languages. The JavaScript Express server is a prerequisite for all client samples.
 
 ### 1. JavaScript Express Server (required)
 
@@ -743,6 +787,15 @@ mvn spring-boot:run
 
 > **Note:** The Java SDK must be installed to the local Maven repository first:
 > `cd packages/java && mvn install -DskipTests`
+
+### 5. Go Client
+
+Tutorial using the Go SDK (net/http, zero dependencies).
+
+```bash
+cd samples/go-client
+VERTEBRA_API_KEY=vbr_demo go run .
+```
 
 Each sample walks through: health check, workflow CRUD, permission management, workflow execution, error handling, and cleanup.
 
