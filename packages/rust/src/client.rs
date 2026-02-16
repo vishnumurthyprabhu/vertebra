@@ -10,7 +10,7 @@
 use reqwest::Client;
 use serde_json::Value;
 
-use crate::error::{ErrorResponseBody, VertebraError};
+use crate::error::{ErrorResponseBody, SimpleErrorBody, VertebraError};
 use crate::types::*;
 
 /// Async client for the Vertebra HTTP API.
@@ -91,13 +91,18 @@ impl VertebraClient {
             Ok(response.json::<T>().await?)
         } else {
             let body_text = response.text().await.unwrap_or_default();
-            match serde_json::from_str::<ErrorResponseBody>(&body_text) {
-                Ok(err_body) => Err(VertebraError::from_api_response(status, err_body)),
-                Err(_) => Err(VertebraError::UnexpectedResponse {
-                    status_code: status,
-                    body: body_text,
-                }),
+            // Try structured error format: {"error": {"code": ..., "message": ...}}
+            if let Ok(err_body) = serde_json::from_str::<ErrorResponseBody>(&body_text) {
+                return Err(VertebraError::from_api_response(status, err_body));
             }
+            // Try simple error format: {"error": "message string"}
+            if let Ok(err_body) = serde_json::from_str::<SimpleErrorBody>(&body_text) {
+                return Err(VertebraError::from_simple_error(status, err_body));
+            }
+            Err(VertebraError::UnexpectedResponse {
+                status_code: status,
+                body: body_text,
+            })
         }
     }
 

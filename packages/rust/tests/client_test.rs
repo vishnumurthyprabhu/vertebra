@@ -84,12 +84,14 @@ fn execution_resource_optional_fields() {
         "id": "exec-1",
         "workflowId": "wf-1",
         "status": "running",
-        "triggerData": {},
-        "startedAt": "2024-01-01T00:00:00Z"
+        "input": "{}",
+        "startedAt": "2024-01-01T00:00:00Z",
+        "createdAt": "2024-01-01T00:00:00Z",
+        "updatedAt": "2024-01-01T00:00:00Z"
     });
 
     let exec: ExecutionResource = serde_json::from_value(json).unwrap();
-    assert!(exec.result.is_none());
+    assert!(exec.output.is_none());
     assert!(exec.error.is_none());
     assert!(exec.completed_at.is_none());
 }

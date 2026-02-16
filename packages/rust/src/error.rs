@@ -7,13 +7,23 @@ use serde::{Deserialize, Serialize};
 
 /// Wire format for error responses from the Vertebra API.
 ///
-/// All endpoints return this shape on failure:
+/// Endpoints may return either:
 /// ```json
 /// { "error": { "code": "NOT_FOUND", "message": "...", "details": ... } }
+/// ```
+/// or a simpler format:
+/// ```json
+/// { "error": "Workflow not found: some-id" }
 /// ```
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ErrorResponseBody {
     pub error: ErrorDetail,
+}
+
+/// Simpler error format where error is just a string message.
+#[derive(Debug, Clone, Deserialize)]
+pub struct SimpleErrorBody {
+    pub error: String,
 }
 
 /// Inner error detail within an [`ErrorResponseBody`].
@@ -60,6 +70,17 @@ impl VertebraError {
             code: body.error.code,
             message: body.error.message,
             details: body.error.details,
+        }
+    }
+
+    /// Construct an [`Api`](VertebraError::Api) variant from a simple string
+    /// error message (e.g. `{"error": "Workflow not found"}`).
+    pub fn from_simple_error(status_code: u16, body: SimpleErrorBody) -> Self {
+        Self::Api {
+            status_code,
+            code: "UNKNOWN".into(),
+            message: body.error,
+            details: None,
         }
     }
 }

@@ -19,3 +19,8 @@ Thumbs.db
 
 # Coverage
 coverage/
+
+# Build artifacts
+target/
+__pycache__/
+*.pyc

@@ -631,7 +631,7 @@ public class VertebraClient {
             return body;
         }
 
-        // Attempt to parse the error response
+        // Attempt to parse the structured error response: {"error": {"code": ..., "message": ...}}
         try {
             ErrorResponse errorResponse = objectMapper.readValue(body, ErrorResponse.class);
             if (errorResponse.getError() != null) {
@@ -646,6 +646,20 @@ public class VertebraClient {
             throw e;
         } catch (Exception ignored) {
             // Failed to parse structured error, fall through
+        }
+
+        // Try simple error format: {"error": "message string"}
+        try {
+            @SuppressWarnings("unchecked")
+            Map<String, Object> errorMap = objectMapper.readValue(body, Map.class);
+            Object errorValue = errorMap.get("error");
+            if (errorValue instanceof String) {
+                throw new VertebraApiException(status, "UNKNOWN", (String) errorValue);
+            }
+        } catch (VertebraApiException e) {
+            throw e;
+        } catch (Exception ignored) {
+            // Failed to parse, fall through
         }
 
         throw new VertebraApiException(status, "UNKNOWN", body != null ? body : "Unknown error");

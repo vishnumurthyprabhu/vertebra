@@ -18,11 +18,9 @@ public class ExecutionEventResource {
     @JsonProperty("type")
     private String type;
 
-    @JsonProperty("stepId")
-    private String stepId;
-
-    @JsonProperty("data")
-    private Object data;
+    /** JSON-serialized event payload. */
+    @JsonProperty("payload")
+    private String payload;
 
     @JsonProperty("timestamp")
     private String timestamp;
@@ -38,11 +36,8 @@ public class ExecutionEventResource {
     public String getType() { return type; }
     public void setType(String type) { this.type = type; }
 
-    public String getStepId() { return stepId; }
-    public void setStepId(String stepId) { this.stepId = stepId; }
-
-    public Object getData() { return data; }
-    public void setData(Object data) { this.data = data; }
+    public String getPayload() { return payload; }
+    public void setPayload(String payload) { this.payload = payload; }
 
     public String getTimestamp() { return timestamp; }
     public void setTimestamp(String timestamp) { this.timestamp = timestamp; }

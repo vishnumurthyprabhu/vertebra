@@ -47,7 +47,7 @@ export class SQLiteStorageAdapter implements StorageAdapter {
   async saveWorkflow(workflow: Workflow): Promise<void> {
     const db = this.getDb();
     const stmt = db.prepare(`
-      INSERT INTO workflows (id, user_id, name, description, definition, status, created_at, updated_at)
+      INSERT OR REPLACE INTO workflows (id, user_id, name, description, definition, status, created_at, updated_at)
       VALUES (@id, @userId, @name, @description, @definition, @status, @createdAt, @updatedAt)
     `);
     stmt.run({

@@ -1,0 +1,2 @@
+vertebra @ file:../../packages/python
+aiohttp>=3.9.0

@@ -130,8 +130,11 @@ class VertebraClientTest {
                         "id": "exec-1",
                         "workflowId": "wf-1",
                         "status": "running",
-                        "triggerData": {"key": "value"},
-                        "startedAt": "2024-01-01T00:00:00Z"
+                        "input": "{\\"key\\":\\"value\\"}",
+                        "output": null,
+                        "startedAt": "2024-01-01T00:00:00Z",
+                        "createdAt": "2024-01-01T00:00:00Z",
+                        "updatedAt": "2024-01-01T00:00:00Z"
                     }
                     """;
 
@@ -139,9 +142,9 @@ class VertebraClientTest {
             assertEquals("exec-1", exec.getId());
             assertEquals("wf-1", exec.getWorkflowId());
             assertEquals("running", exec.getStatus());
-            assertNotNull(exec.getTriggerData());
-            assertEquals("value", exec.getTriggerData().get("key"));
-            assertNull(exec.getResult());
+            assertNotNull(exec.getInput());
+            assertEquals("{\"key\":\"value\"}", exec.getInput());
+            assertNull(exec.getOutput());
             assertNull(exec.getCompletedAt());
         }
 

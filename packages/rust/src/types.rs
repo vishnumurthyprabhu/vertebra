@@ -71,14 +71,18 @@ pub struct ExecutionResource {
     pub id: String,
     pub workflow_id: String,
     pub status: String,
-    pub trigger_data: serde_json::Value,
+    /// JSON-serialized input (trigger data).
+    pub input: String,
+    /// JSON-serialized output, null while running.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub result: Option<serde_json::Value>,
+    pub output: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
     pub started_at: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub completed_at: Option<String>,
+    pub created_at: String,
+    pub updated_at: String,
 }
 
 /// An execution event resource.
@@ -89,10 +93,8 @@ pub struct ExecutionEventResource {
     pub execution_id: String,
     #[serde(rename = "type")]
     pub event_type: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub step_id: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub data: Option<serde_json::Value>,
+    /// JSON-serialized event payload.
+    pub payload: String,
     pub timestamp: String,
 }
 
@@ -179,14 +181,18 @@ pub struct GetExecutionResponse {
     pub id: String,
     pub workflow_id: String,
     pub status: String,
-    pub trigger_data: serde_json::Value,
+    /// JSON-serialized input (trigger data).
+    pub input: String,
+    /// JSON-serialized output, null while running.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub result: Option<serde_json::Value>,
+    pub output: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
     pub started_at: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub completed_at: Option<String>,
+    pub created_at: String,
+    pub updated_at: String,
     pub events: Vec<ExecutionEventResource>,
 }
 
@@ -434,15 +440,17 @@ mod tests {
             "id": "exec-1",
             "workflowId": "wf-1",
             "status": "completed",
-            "triggerData": {"key": "value"},
-            "result": {"output": 42},
+            "input": "{\"key\":\"value\"}",
+            "output": "{\"result\":42}",
             "startedAt": "2024-01-01T00:00:00Z",
-            "completedAt": "2024-01-01T00:01:00Z"
+            "completedAt": "2024-01-01T00:01:00Z",
+            "createdAt": "2024-01-01T00:00:00Z",
+            "updatedAt": "2024-01-01T00:01:00Z"
         }"#;
         let exec: ExecutionResource = serde_json::from_str(json).unwrap();
         assert_eq!(exec.id, "exec-1");
         assert_eq!(exec.workflow_id, "wf-1");
-        assert!(exec.result.is_some());
+        assert!(exec.output.is_some());
         assert!(exec.completed_at.is_some());
         assert!(exec.error.is_none());
     }

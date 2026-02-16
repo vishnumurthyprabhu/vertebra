@@ -83,6 +83,7 @@ Vertebra solves this with an embeddable SDK that provides:
 | `packages/python` | Python SDK (async, aiohttp) |
 | `packages/rust` | Rust SDK (async, reqwest/tokio) |
 | `packages/java` | Java SDK (HttpClient, Spring Boot auto-configuration) |
+| `samples/` | Tutorial apps: Express server + Python, Rust, Java clients |
 
 ## Setup
 
@@ -112,15 +113,14 @@ import {
 } from '@vertebra/core';
 
 // 1. Define your app's APIs
-const apis = defineAPIs([
-  {
-    name: 'sendEmail',
+const apis = defineAPIs({
+  sendEmail: {
     description: 'Send an email to a user',
-    riskLevel: 'low',
+    riskLevel: 'normal',
     handler: async (input, ctx) => {
       return { sent: true };
     },
-    inputSchema: {
+    input: {
       type: 'object',
       properties: {
         to: { type: 'string' },
@@ -130,12 +130,11 @@ const apis = defineAPIs([
       required: ['to', 'subject', 'body'],
     },
   },
-]);
+});
 
 // 2. Define triggers (events your app emits)
-const triggers = defineTriggers([
-  {
-    name: 'user.signup',
+const triggers = defineTriggers({
+  'user.signup': {
     description: 'Fires when a new user signs up',
     schema: {
       type: 'object',
@@ -145,7 +144,7 @@ const triggers = defineTriggers([
       },
     },
   },
-]);
+});
 
 // 3. Set up storage and execution engine
 const storage = new SQLiteStorageAdapter(':memory:');
@@ -378,18 +377,20 @@ Workflows are JSON DAGs validated against a JSON Schema. The DAG structure guara
 
 ```json
 {
-  "version": "1.0",
+  "version": "1",
+  "id": "order-fulfillment",
   "name": "Order Fulfillment Notification",
   "description": "Verify inventory, process payment, and notify the customer",
   "trigger": {
     "type": "event",
-    "event_name": "order.checked_out"
+    "event": "order.checked_out"
   },
+  "permissions": ["inventory:read", "payment:execute", "notification:send"],
   "steps": [
     {
       "id": "check_inventory",
       "type": "api_call",
-      "api_name": "inventory.check",
+      "api": "inventory.check",
       "input": {
         "items": "{{ trigger.order.items }}"
       }
@@ -405,7 +406,7 @@ Workflows are JSON DAGs validated against a JSON Schema. The DAG structure guara
     {
       "id": "process_payment",
       "type": "api_call",
-      "api_name": "payment.charge",
+      "api": "payment.charge",
       "depends_on": ["decide_fulfillment"],
       "input": {
         "amount": "{{ trigger.order.total }}",
@@ -420,7 +421,7 @@ Workflows are JSON DAGs validated against a JSON Schema. The DAG structure guara
     {
       "id": "notify_customer",
       "type": "api_call",
-      "api_name": "notification.send",
+      "api": "notification.send",
       "depends_on": ["process_payment"],
       "input": {
         "to": "{{ trigger.order.customer_email }}",
@@ -441,7 +442,7 @@ Workflows are JSON DAGs validated against a JSON Schema. The DAG structure guara
     {
       "id": "notify_backorder",
       "type": "api_call",
-      "api_name": "notification.send",
+      "api": "notification.send",
       "depends_on": ["decide_fulfillment"],
       "input": {
         "to": "{{ trigger.order.customer_email }}",
@@ -490,15 +491,14 @@ If ANY validation fails, it returns a structured error — no approximation.
 Declare your app's APIs so Vertebra can use them in workflows:
 
 ```typescript
-const apis = defineAPIs([
-  {
-    name: 'payment.charge',
+const apis = defineAPIs({
+  'payment.charge': {
     description: 'Process a payment charge',
     riskLevel: 'critical',  // shown prominently in permission prompt
     handler: async (input, ctx) => {
       return await ctx.app.payments.charge(input.amount, input.method);
     },
-    inputSchema: {
+    input: {
       type: 'object',
       properties: {
         amount: { type: 'number' },
@@ -507,19 +507,18 @@ const apis = defineAPIs([
       required: ['amount', 'method'],
     },
   },
-]);
+});
 ```
 
-Risk levels: `low`, `medium`, `high`, `critical`. Critical APIs require explicit user confirmation before granting permission.
+Risk levels: `normal`, `sensitive`, `critical`. Critical APIs require explicit user confirmation before granting permission.
 
 ### Trigger Registry
 
 Declare events your app emits that can start workflows:
 
 ```typescript
-const triggers = defineTriggers([
-  {
-    name: 'order.checked_out',
+const triggers = defineTriggers({
+  'order.checked_out': {
     description: 'Fires when a customer completes checkout',
     schema: {
       type: 'object',
@@ -536,7 +535,7 @@ const triggers = defineTriggers([
       },
     },
   },
-]);
+});
 ```
 
 ### Permission System
@@ -698,6 +697,54 @@ Implement the `SDKAdapter` interface for your language, then run the suite. Test
 - **Template sanitization**: Expression templates are sandboxed — whitelist-only variable access, no `eval()`
 - **Encrypted token storage**: OAuth tokens stored with AES-256-GCM encryption
 - **Audit logging**: All permission changes and workflow executions are logged
+
+## Sample Apps
+
+Four tutorial samples demonstrating Vertebra integration across languages. The JavaScript Express server is a prerequisite for all client samples.
+
+### 1. JavaScript Express Server (required)
+
+Embeds the Vertebra engine and exposes all 15 API endpoints.
+
+```bash
+cd samples/javascript-express
+npm install
+npm start
+# Server starts on http://localhost:3000
+```
+
+### 2. Python Client
+
+Async tutorial using the Python SDK (aiohttp). Covers the full workflow lifecycle.
+
+```bash
+cd samples/python-client
+pip install -r requirements.txt
+python main.py
+```
+
+### 3. Rust Client
+
+Async tutorial using the Rust SDK (reqwest/tokio).
+
+```bash
+cd samples/rust-client
+cargo run
+```
+
+### 4. Java Spring Boot Client
+
+Spring Boot app with auto-configured `VertebraClient` and REST endpoints.
+
+```bash
+cd samples/java-spring-boot
+mvn spring-boot:run
+```
+
+> **Note:** The Java SDK must be installed to the local Maven repository first:
+> `cd packages/java && mvn install -DskipTests`
+
+Each sample walks through: health check, workflow CRUD, permission management, workflow execution, error handling, and cleanup.
 
 ## Testing
 

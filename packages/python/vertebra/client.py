@@ -106,6 +106,13 @@ class VertebraClient:
 
                 if resp.status >= 400:
                     error = body.get("error", {})
+                    if isinstance(error, str):
+                        # Server returns {"error": "message string"}
+                        raise VertebraAPIError(
+                            status_code=resp.status,
+                            code="UNKNOWN",
+                            message=error,
+                        )
                     raise VertebraAPIError(
                         status_code=resp.status,
                         code=error.get("code", "UNKNOWN"),

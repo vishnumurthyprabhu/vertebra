@@ -3,7 +3,6 @@ package io.vertebra.model;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
-import java.util.Map;
 
 /**
  * Response from GET /executions/:id.
@@ -21,11 +20,13 @@ public class GetExecutionResponse {
     @JsonProperty("status")
     private String status;
 
-    @JsonProperty("triggerData")
-    private Map<String, Object> triggerData;
+    /** JSON-serialized input (trigger data). */
+    @JsonProperty("input")
+    private String input;
 
-    @JsonProperty("result")
-    private Object result;
+    /** JSON-serialized output, null while running. */
+    @JsonProperty("output")
+    private String output;
 
     @JsonProperty("error")
     private String error;
@@ -35,6 +36,12 @@ public class GetExecutionResponse {
 
     @JsonProperty("completedAt")
     private String completedAt;
+
+    @JsonProperty("createdAt")
+    private String createdAt;
+
+    @JsonProperty("updatedAt")
+    private String updatedAt;
 
     @JsonProperty("events")
     private List<ExecutionEventResource> events;
@@ -50,11 +57,11 @@ public class GetExecutionResponse {
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
 
-    public Map<String, Object> getTriggerData() { return triggerData; }
-    public void setTriggerData(Map<String, Object> triggerData) { this.triggerData = triggerData; }
+    public String getInput() { return input; }
+    public void setInput(String input) { this.input = input; }
 
-    public Object getResult() { return result; }
-    public void setResult(Object result) { this.result = result; }
+    public String getOutput() { return output; }
+    public void setOutput(String output) { this.output = output; }
 
     public String getError() { return error; }
     public void setError(String error) { this.error = error; }
@@ -64,6 +71,12 @@ public class GetExecutionResponse {
 
     public String getCompletedAt() { return completedAt; }
     public void setCompletedAt(String completedAt) { this.completedAt = completedAt; }
+
+    public String getCreatedAt() { return createdAt; }
+    public void setCreatedAt(String createdAt) { this.createdAt = createdAt; }
+
+    public String getUpdatedAt() { return updatedAt; }
+    public void setUpdatedAt(String updatedAt) { this.updatedAt = updatedAt; }
 
     public List<ExecutionEventResource> getEvents() { return events; }
     public void setEvents(List<ExecutionEventResource> events) { this.events = events; }

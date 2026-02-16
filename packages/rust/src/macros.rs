@@ -173,13 +173,16 @@ pub async fn __handle_response<T: serde::de::DeserializeOwned>(
         Ok(body)
     } else {
         let body_text = response.text().await.unwrap_or_default();
-        match serde_json::from_str::<crate::error::ErrorResponseBody>(&body_text) {
-            Ok(err_body) => Err(crate::VertebraError::from_api_response(status, err_body)),
-            Err(_) => Err(crate::VertebraError::UnexpectedResponse {
-                status_code: status,
-                body: body_text,
-            }),
+        if let Ok(err_body) = serde_json::from_str::<crate::error::ErrorResponseBody>(&body_text) {
+            return Err(crate::VertebraError::from_api_response(status, err_body));
         }
+        if let Ok(err_body) = serde_json::from_str::<crate::error::SimpleErrorBody>(&body_text) {
+            return Err(crate::VertebraError::from_simple_error(status, err_body));
+        }
+        Err(crate::VertebraError::UnexpectedResponse {
+            status_code: status,
+            body: body_text,
+        })
     }
 }
 
