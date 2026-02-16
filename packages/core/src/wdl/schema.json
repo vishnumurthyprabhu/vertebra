@@ -1,0 +1,429 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://vertebra.dev/schemas/wdl/v1.json",
+  "title": "Vertebra Workflow Definition Language v1",
+  "description": "Schema for defining workflows in Vertebra WDL v1",
+  "type": "object",
+  "required": ["version", "id", "name", "trigger", "steps"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "JSON Schema reference for editor support"
+    },
+    "version": {
+      "type": "string",
+      "const": "1",
+      "description": "WDL schema version"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]*$",
+      "description": "Unique workflow identifier (lowercase, alphanumeric, hyphens, underscores)"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "description": "Human-readable workflow name"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 4096,
+      "description": "Optional workflow description"
+    },
+    "trigger": {
+      "$ref": "#/definitions/Trigger"
+    },
+    "permissions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true,
+      "description": "Permissions required by this workflow"
+    },
+    "integrations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true,
+      "description": "Integration identifiers used by this workflow"
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/Step"
+      },
+      "minItems": 1,
+      "description": "Ordered list of workflow steps"
+    }
+  },
+  "definitions": {
+    "TemplateString": {
+      "type": "string",
+      "description": "A string that may contain {{ }} template expressions resolved at runtime"
+    },
+    "TemplateValue": {
+      "description": "A value that may be a template string, number, boolean, null, array, or object",
+      "oneOf": [
+        { "type": "string" },
+        { "type": "number" },
+        { "type": "boolean" },
+        { "type": "null" },
+        {
+          "type": "array",
+          "items": { "$ref": "#/definitions/TemplateValue" }
+        },
+        {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/definitions/TemplateValue" }
+        }
+      ]
+    },
+    "InputObject": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/definitions/TemplateValue"
+      },
+      "description": "Key-value input with values that may contain template expressions"
+    },
+    "OutputObject": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "Key-value output mapping (variable name to JSONPath or expression)"
+    },
+    "RetryConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "max_attempts": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10,
+          "description": "Maximum number of retry attempts"
+        },
+        "backoff": {
+          "type": "string",
+          "enum": ["exponential", "linear", "fixed"],
+          "description": "Backoff strategy between retries"
+        },
+        "initial_delay_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Initial delay in milliseconds before first retry"
+        },
+        "max_delay_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Maximum delay in milliseconds between retries"
+        }
+      },
+      "required": ["max_attempts", "backoff"]
+    },
+    "TriggerFilter": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "field": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Event field path to match against"
+        },
+        "operator": {
+          "type": "string",
+          "enum": ["eq", "neq", "contains", "starts_with", "ends_with", "gt", "gte", "lt", "lte", "in", "not_in", "exists"],
+          "description": "Comparison operator"
+        },
+        "value": {
+          "$ref": "#/definitions/TemplateValue",
+          "description": "Value to compare against"
+        }
+      },
+      "required": ["field", "operator"]
+    },
+    "Trigger": {
+      "oneOf": [
+        { "$ref": "#/definitions/EventTrigger" },
+        { "$ref": "#/definitions/ScheduleTrigger" },
+        { "$ref": "#/definitions/WebhookTrigger" },
+        { "$ref": "#/definitions/ManualTrigger" }
+      ]
+    },
+    "EventTrigger": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "event"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "event"
+        },
+        "event": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Event name to listen for"
+        },
+        "filter": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/TriggerFilter" },
+          "description": "Conditions that must all match for the trigger to fire"
+        }
+      }
+    },
+    "ScheduleTrigger": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "cron"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "schedule"
+        },
+        "cron": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Cron expression (e.g. '0 9 * * MON-FRI')"
+        },
+        "timezone": {
+          "type": "string",
+          "description": "IANA timezone (e.g. 'America/New_York'). Defaults to UTC."
+        }
+      }
+    },
+    "WebhookTrigger": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "webhook"
+        },
+        "method": {
+          "type": "string",
+          "enum": ["GET", "POST", "PUT", "PATCH", "DELETE"],
+          "default": "POST",
+          "description": "HTTP method the webhook accepts"
+        },
+        "path": {
+          "type": "string",
+          "description": "Custom webhook path suffix"
+        }
+      }
+    },
+    "ManualTrigger": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "manual"
+        },
+        "inputs": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": ["string", "number", "boolean"],
+                "description": "Input parameter type"
+              },
+              "description": {
+                "type": "string"
+              },
+              "required": {
+                "type": "boolean",
+                "default": false
+              },
+              "default": {
+                "$ref": "#/definitions/TemplateValue"
+              }
+            },
+            "required": ["type"]
+          },
+          "description": "Input parameters the user must supply when triggering manually"
+        }
+      }
+    },
+    "StepBase": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "description": "Unique step identifier within the workflow"
+        },
+        "name": {
+          "type": "string",
+          "description": "Human-readable step name"
+        },
+        "depends_on": {
+          "type": "array",
+          "items": { "type": "string" },
+          "uniqueItems": true,
+          "description": "IDs of steps that must complete before this step runs"
+        },
+        "retry": {
+          "$ref": "#/definitions/RetryConfig"
+        }
+      },
+      "required": ["id"]
+    },
+    "Step": {
+      "oneOf": [
+        { "$ref": "#/definitions/ApiCallStep" },
+        { "$ref": "#/definitions/ConditionStep" },
+        { "$ref": "#/definitions/IntegrationCallStep" },
+        { "$ref": "#/definitions/WaitStep" }
+      ]
+    },
+    "ApiCallStep": {
+      "allOf": [
+        { "$ref": "#/definitions/StepBase" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "type", "api"],
+          "properties": {
+            "id": { "type": "string", "pattern": "^[a-z][a-z0-9_-]*$" },
+            "name": { "type": "string" },
+            "type": { "type": "string", "const": "api_call" },
+            "depends_on": {
+              "type": "array",
+              "items": { "type": "string" },
+              "uniqueItems": true
+            },
+            "retry": { "$ref": "#/definitions/RetryConfig" },
+            "api": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Name of the API to call"
+            },
+            "input": {
+              "$ref": "#/definitions/InputObject"
+            },
+            "output": {
+              "$ref": "#/definitions/OutputObject"
+            }
+          }
+        }
+      ]
+    },
+    "ConditionStep": {
+      "allOf": [
+        { "$ref": "#/definitions/StepBase" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "type", "condition"],
+          "properties": {
+            "id": { "type": "string", "pattern": "^[a-z][a-z0-9_-]*$" },
+            "name": { "type": "string" },
+            "type": { "type": "string", "const": "condition" },
+            "depends_on": {
+              "type": "array",
+              "items": { "type": "string" },
+              "uniqueItems": true
+            },
+            "retry": { "$ref": "#/definitions/RetryConfig" },
+            "condition": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Expression that evaluates to true or false (may use {{ }} templates)"
+            },
+            "if_true": {
+              "type": "string",
+              "description": "Step ID to jump to when condition is true"
+            },
+            "if_false": {
+              "type": "string",
+              "description": "Step ID to jump to when condition is false"
+            }
+          }
+        }
+      ]
+    },
+    "IntegrationCallStep": {
+      "allOf": [
+        { "$ref": "#/definitions/StepBase" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "type", "integration", "action"],
+          "properties": {
+            "id": { "type": "string", "pattern": "^[a-z][a-z0-9_-]*$" },
+            "name": { "type": "string" },
+            "type": { "type": "string", "const": "integration_call" },
+            "depends_on": {
+              "type": "array",
+              "items": { "type": "string" },
+              "uniqueItems": true
+            },
+            "retry": { "$ref": "#/definitions/RetryConfig" },
+            "integration": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Integration identifier (must be listed in top-level integrations)"
+            },
+            "action": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Action to invoke on the integration"
+            },
+            "input": {
+              "$ref": "#/definitions/InputObject"
+            },
+            "output": {
+              "$ref": "#/definitions/OutputObject"
+            }
+          }
+        }
+      ]
+    },
+    "WaitStep": {
+      "allOf": [
+        { "$ref": "#/definitions/StepBase" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "type"],
+          "properties": {
+            "id": { "type": "string", "pattern": "^[a-z][a-z0-9_-]*$" },
+            "name": { "type": "string" },
+            "type": { "type": "string", "const": "wait" },
+            "depends_on": {
+              "type": "array",
+              "items": { "type": "string" },
+              "uniqueItems": true
+            },
+            "retry": { "$ref": "#/definitions/RetryConfig" },
+            "duration_ms": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Fixed duration to wait in milliseconds"
+            },
+            "wait_for_event": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Event name to wait for before continuing"
+            },
+            "timeout_ms": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Maximum time to wait for an event in milliseconds"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

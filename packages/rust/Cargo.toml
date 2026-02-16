@@ -1,0 +1,19 @@
+[package]
+name = "vertebra-rs"
+version = "0.1.0"
+edition = "2021"
+description = "Rust SDK for the Vertebra durable workflow engine"
+license = "MIT"
+repository = "https://github.com/vertebra-ai/vertebra"
+keywords = ["vertebra", "workflow", "durable", "ai", "sdk"]
+categories = ["api-bindings", "asynchronous"]
+
+[dependencies]
+reqwest = { version = "0.12", features = ["json"] }
+tokio = { version = "1", features = ["full"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["full", "test-util"] }
